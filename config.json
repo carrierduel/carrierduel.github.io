@@ -1,0 +1,8 @@
+{
+  "primary": "https://speed.cloudflare.com",
+  "fallback": "mlab",
+  "maxDownMB": 150,
+  "maxUpMB": 50,
+  "bgDownMB": 8,
+  "bgUpMB": 2
+}
