@@ -7,86 +7,116 @@
 <meta name="description" content="Real speed and signal from real phones. See which carrier is fastest near you, built from anonymous Carrier Duel tests.">
 <meta property="og:title" content="Carrier Duel community map">
 <meta property="og:description" content="Which carrier is really fastest near you? Real tests from real phones.">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#05070f;--card:rgba(13,18,34,.92);--line:#232b45;--txt:#e8ecf8;--dim:#a3acc6;--blue:#3b8bff;--coral:#ff5b3e}
+:root{--bg:#05070f;--card:rgba(10,14,30,.82);--line:rgba(120,150,255,.22);--txt:#e8ecf8;--dim:#a3acc6;--blue:#3b8bff;--coral:#ff5b3e}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.5 Inter,system-ui,sans-serif}
-#map{position:fixed;inset:0;background:#0a0d17}
-.bar{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#map{position:fixed;inset:0;background:#05070f}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:1;
+ background:radial-gradient(120% 60% at 0% 0%,rgba(59,139,255,.22),transparent 55%),radial-gradient(120% 60% at 100% 100%,rgba(255,91,62,.2),transparent 55%),
+ linear-gradient(rgba(120,150,255,.06) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(120,150,255,.06) 1px,transparent 1px) 0 0/44px 44px}
+.fx::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(3,4,10,.75))}
+.bar{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:5;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .bar>*{pointer-events:auto}
-.head{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;backdrop-filter:blur(8px)}
+.glass{background:var(--card);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:16px;padding:10px 14px;position:relative;overflow:hidden}
+.head::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--coral))}
 .brand{font:800 18px Sora,system-ui,sans-serif;text-decoration:none;color:var(--txt)}
 .brand span{background:linear-gradient(90deg,var(--blue),var(--coral));-webkit-background-clip:text;background-clip:text;color:transparent}
 .head small{color:var(--dim);font-size:12px}
-.get{padding:8px 14px;border-radius:11px;background:linear-gradient(90deg,var(--blue),var(--coral));color:#fff;font:700 13px Sora,system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+.get{padding:8px 14px;border-radius:11px;background:linear-gradient(90deg,var(--blue),var(--coral));color:#fff;font:700 13px Sora,system-ui,sans-serif;text-decoration:none;white-space:nowrap;box-shadow:0 0 18px rgba(255,91,62,.35)}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-.chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--txt);font:600 13px Inter,system-ui,sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer}
-.chips button[aria-pressed=true]{background:#e8ecf8;color:#05070f;border-color:#e8ecf8}
-.chips i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
-.msg{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:500;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-size:13px;color:var(--dim);max-width:calc(100% - 24px);text-align:center}
-.legend{position:fixed;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:500;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12px;color:var(--dim)}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--txt);font:600 13px Inter,system-ui,sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer}
+.chips button[aria-pressed=true]{background:linear-gradient(90deg,rgba(59,139,255,.9),rgba(255,91,62,.9));border-color:transparent;color:#fff;box-shadow:0 0 16px rgba(59,139,255,.35)}
+.chips i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0;box-shadow:0 0 8px currentColor}
+.msg{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;border-radius:12px;padding:9px 14px;font-size:13px;color:var(--dim);max-width:calc(100% - 24px);text-align:center}
+.legend{position:fixed;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;border-radius:12px;padding:8px 12px;font-size:12px;color:var(--dim);max-width:calc(100% - 84px)}
 .legend .scale{display:flex;gap:10px;flex-wrap:wrap}
 .legend b{color:var(--txt);font-weight:600}
-.me{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:500;width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:20px;cursor:pointer}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0d1222;color:var(--txt);border:1px solid var(--line)}
-.leaflet-popup-content{margin:12px 14px;font:14px/1.45 Inter,system-ui,sans-serif;min-width:200px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.me{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;width:46px;height:46px;border-radius:14px;color:var(--txt);font-size:20px;cursor:pointer}
+.maplibregl-popup-content{background:rgba(10,14,30,.95);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:14px/1.45 Inter,system-ui,sans-serif;min-width:210px;box-shadow:0 0 24px rgba(59,139,255,.25)}
+.maplibregl-popup-tip{border-top-color:rgba(10,14,30,.95)!important;border-bottom-color:rgba(10,14,30,.95)!important}
+.maplibregl-popup-close-button{color:#fff;font-size:18px;right:4px}
 .pp h4{margin:0 0 6px;font:700 14px Sora,system-ui,sans-serif}
 .pp .r{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:5px 0}
 .pp .r i{width:9px;height:9px;border-radius:50%}
 .pp .r em{font-style:normal;font-weight:600}
 .pp small{color:var(--dim);display:block;margin-top:6px}
-.leaflet-control-attribution{background:rgba(5,7,15,.7)!important;color:#7d86a3!important}.leaflet-control-attribution a{color:#a3acc6!important}
-.leaflet-control-zoom{display:none}
+.maplibregl-ctrl-attrib{background:rgba(5,7,15,.7)!important;color:#7d86a3!important;font-size:11px}.maplibregl-ctrl-attrib a{color:#a3acc6!important}
+.maplibregl-ctrl-attrib-button{filter:invert(1)}
 </style>
 </head>
 <body>
 <div id="map" aria-label="Community map"></div>
+<div class="fx"></div>
 <div class="bar">
- <div class="head"><div><a class="brand" href="/">Carrier<span>Duel</span></a><br><small>Community map · real tests from real phones</small></div><a class="get" href="https://play.google.com/store/apps/details?id=com.carrierduel.app">Get the app</a></div>
+ <div class="head glass"><div><a class="brand" href="/">Carrier<span>Duel</span></a><br><small>Community map · real tests from real phones</small></div><a class="get" href="https://play.google.com/store/apps/details?id=com.carrierduel.app">Get the app</a></div>
  <div class="chips" id="ds" role="group" aria-label="Show"><button data-v="speed" aria-pressed="true">Speed</button><button data-v="signal" aria-pressed="false">Signal</button></div>
  <div class="chips" id="cr" role="group" aria-label="Carrier"></div>
 </div>
-<div class="legend" id="lg"></div>
-<button class="me" id="me" aria-label="Show my area">◎</button>
-<div class="msg" id="msg" hidden></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<div class="legend glass" id="lg"></div>
+<button class="me glass" id="me" aria-label="Show my area">◎</button>
+<div class="msg glass" id="msg" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const SB='https://zblxlsgywdfvqdbihswn.supabase.co',KEY='sb_publishable_bgTTHhwSX6TjImkTN3w2iQ_3vP3F7uA';
-const CR={best:{n:'Fastest',c:'#e8ecf8'},tmo:{n:'T-Mobile',c:'#9b8cff'},vz:{n:'Verizon',c:'#ff7a45'},att:{n:'AT&T',c:'#38bdf8'},oth:{n:'Other',c:'#c9cfdc'}};
-let ds='speed',cr='best',rows=[],layer=null,busy=0;const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const map=L.map('map',{zoomControl:false,worldCopyJump:true}).setView([39.5,-98.35],4);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:18,subdomains:'abcd',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
-layer=L.layerGroup().addTo(map);
-$('#cr').innerHTML=Object.entries(CR).filter(([k])=>k!=='oth').map(([k,v])=>`<button data-v="${k}" aria-pressed="${k==='best'}">${k==='best'?'':`<i style="background:${v.c}"></i>`}${v.n}</button>`).join('');
+const CR={best:{n:'Fastest',c:'#e8ecf8'},tmo:{n:'T-Mobile',c:'#9b8cff'},vz:{n:'Verizon',c:'#ff7a45'},att:{n:'AT&T',c:'#38d6ff'},oth:{n:'Other',c:'#c9cfdc'}};
+let ds='speed',cr='best',rows=[],busy=0,ready=false,pop=null;const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* neon street style: deep navy base, coral highways, blue main roads, glowing edges */
+function neon(m){for(const l of m.getStyle().layers){const id=l.id,t=l.type,P=(k,v)=>{try{m.setPaintProperty(id,k,v)}catch(e){}};
+ if(t==='background')P('background-color','#05070f');
+ else if(t==='fill'){if(/water|ocean|sea/.test(id)){P('fill-color','#081634');P('fill-opacity',1)}else if(/building/.test(id)){P('fill-color','#0f1733');P('fill-opacity',.8);P('fill-outline-color','#1c2b5e')}else{P('fill-color','#0a1022');P('fill-opacity',.7)}}
+ else if(t==='fill-extrusion'){P('fill-extrusion-color','#121c40');P('fill-extrusion-opacity',.7)}
+ else if(t==='line'){const casing=/casing|outline|outer/.test(id),hw=/motorway|trunk/.test(id),maj=/primary|secondary|major/.test(id);
+  if(/water/.test(id)){P('line-color','#123a8a');P('line-opacity',.7)}
+  else if(/boundary|admin/.test(id)){P('line-color','#7b61ff');P('line-opacity',.45)}
+  else if(/rail|transit/.test(id)){P('line-color','#5b4bbd');P('line-opacity',.35)}
+  else if(hw){P('line-color','#ff5b3e');P('line-opacity',casing?.25:.85);if(casing)P('line-blur',3)}
+  else if(maj){P('line-color','#3b8bff');P('line-opacity',casing?.18:.55);if(casing)P('line-blur',2)}
+  else{P('line-color',casing?'#05070f':'#1d2a55');P('line-opacity',casing?.6:.8)}}
+ else if(t==='symbol'){P('text-color',/place|city|town|country|state/.test(id)?'#dfe6ff':'#8fa3e6');P('text-halo-color','#05070f');P('text-halo-width',1.3);P('icon-opacity',.45)}}}
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/dark',center:[-98.35,39.5],zoom:3.3,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+map.touchZoomRotate.disableRotation();
+const R=k=>['interpolate',['exponential',2],['zoom'],7,1.2*k,12,13*k,16,210*k];
+map.on('style.load',()=>{neon(map);
+ map.addSource('cells',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'glow',type:'circle',source:'cells',paint:{'circle-color':['get','c'],'circle-radius':R(2),'circle-blur':1,'circle-opacity':.5}});
+ map.addLayer({id:'core',type:'circle',source:'cells',paint:{'circle-color':['get','c'],'circle-radius':R(1),'circle-opacity':.85,'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],9,0,13,1],'circle-stroke-opacity':.55}});
+ ready=true;draw();
+ const t0=performance.now(),pulse=()=>{const s=(Math.sin((performance.now()-t0)/650)+1)/2;try{map.setPaintProperty('glow','circle-opacity',.3+.35*s)}catch(e){}setTimeout(()=>requestAnimationFrame(pulse),60)};pulse()});
+map.on('click','core',e=>{const f=e.features[0];if(pop)pop.remove();pop=new maplibregl.Popup({closeButton:true,maxWidth:'280px'}).setLngLat(f.geometry.coordinates).setHTML(f.properties.h).addTo(map)});
+map.on('mouseenter','core',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','core',()=>map.getCanvas().style.cursor='');
+$('#cr').innerHTML=Object.entries(CR).filter(([k])=>k!=='oth').map(([k,v])=>`<button data-v="${k}" aria-pressed="${k==='best'}">${k==='best'?'':`<i style="background:${v.c};color:${v.c}"></i>`}${v.n}</button>`).join('');
 const pick=(el,set)=>el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.dataset.v);draw()});
 pick($('#ds'),v=>ds=v);pick($('#cr'),v=>cr=v);
 const msg=t=>{const m=$('#msg');m.textContent=t||'';m.hidden=!t};
-const sp=v=>v>=200?'#22c55e':v>=100?'#84cc16':v>=50?'#eab308':v>=20?'#f97316':'#ef4444';
-const sg=v=>v>=-80?'#22c55e':v>=-90?'#84cc16':v>=-100?'#eab308':v>=-110?'#f97316':'#ef4444';
-const fmt=v=>v==null?'–':v>=100?Math.round(v):v>=10?v.toFixed(1):v.toFixed(1);
-function legend(){$('#lg').innerHTML=cr==='best'?`<b>Color = ${ds==='speed'?'fastest':'strongest signal'} carrier</b><div class="scale">${['tmo','vz','att'].map(k=>`<span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${CR[k].c};margin-right:5px"></i>${CR[k].n}</span>`).join('')}</div>`:
- ds==='speed'?`<b>${CR[cr].n} typical download</b><div class="scale">${[[200,'200+'],[100,'100+'],[50,'50+'],[20,'20+'],[0,'<20']].map(([v,l])=>`<span style="color:${sp(v)}">● ${l}</span>`).join('')} Mbps</div>`:
- `<b>${CR[cr].n} signal</b><div class="scale">${[[-80,'Excellent'],[-90,'Good'],[-100,'Fair'],[-110,'Weak'],[-200,'Poor']].map(([v,l])=>`<span style="color:${sg(v)}">● ${l}</span>`).join('')}</div>`}
-function draw(){legend();layer.clearLayers();const cells={};
+const sp=v=>v>=200?'#2bffa0':v>=100?'#b6ff3b':v>=50?'#ffd23f':v>=20?'#ff8a3d':'#ff3d6e';
+const sg=v=>v>=-80?'#2bffa0':v>=-90?'#b6ff3b':v>=-100?'#ffd23f':v>=-110?'#ff8a3d':'#ff3d6e';
+const fmt=v=>v==null?'–':v>=100?Math.round(v):v.toFixed(1);
+function legend(){$('#lg').innerHTML=cr==='best'?`<b>Color = ${ds==='speed'?'fastest':'strongest signal'} carrier</b><div class="scale">${['tmo','vz','att'].map(k=>`<span><i style="background:${CR[k].c};box-shadow:0 0 8px ${CR[k].c}"></i>${CR[k].n}</span>`).join('')}</div>`:
+ ds==='speed'?`<b>${CR[cr].n} typical download</b><div class="scale">${[[200,'200+'],[100,'100+'],[50,'50+'],[20,'20+'],[0,'<20']].map(([v,l])=>`<span><i style="background:${sp(v)};box-shadow:0 0 8px ${sp(v)}"></i>${l}</span>`).join('')} Mbps</div>`:
+ `<b>${CR[cr].n} signal</b><div class="scale">${[[-80,'Excellent'],[-90,'Good'],[-100,'Fair'],[-110,'Weak'],[-200,'Poor']].map(([v,l])=>`<span><i style="background:${sg(v)};box-shadow:0 0 8px ${sg(v)}"></i>${l}</span>`).join('')}</div>`}
+function draw(){legend();if(!ready)return;const cells={},feats=[];
  for(const r of rows){const key=r.lat+','+r.lon;(cells[key]=cells[key]||{lat:r.lat,lon:r.lon,c:{}}).c[r.carrier]=r}
- let shown=0;
  for(const c of Object.values(cells)){const has=Object.entries(c.c).filter(([k,r])=>ds==='speed'?r.tests>=3&&r.down_med!=null:r.rsrp_med!=null);if(!has.length)continue;
   let color;if(cr==='best'){const v=ds==='speed'?([,r])=>r.down_med:([,r])=>r.rsrp_med;const top=has.filter(([k])=>k!=='oth').sort((a,b)=>v(b)-v(a))[0];if(!top)continue;color=CR[top[0]].c}
   else{const r=c.c[cr];if(!r||(ds==='speed'?r.tests<3||r.down_med==null:r.rsrp_med==null))continue;color=ds==='speed'?sp(r.down_med):sg(r.rsrp_med)}
-  shown++;const pop=`<div class="pp"><h4>${ds==='speed'?'Typical speeds here':'Signal here'}</h4>${has.sort((a,b)=>ds==='speed'?b[1].down_med-a[1].down_med:b[1].rsrp_med-a[1].rsrp_med).map(([k,r])=>`<div class="r"><i style="background:${CR[k]?.c||'#888'}"></i><span>${esc(CR[k]?.n||'Other')}</span><em>${ds==='speed'?fmt(r.down_med)+' ↓ · '+fmt(r.up_med)+' ↑ Mbps':Math.round(r.rsrp_med)+' dBm'}</em></div>`).join('')}<small>${has.reduce((a,[,r])=>a+(ds==='speed'?r.tests:r.tests+r.signals),0)} readings · last 4 months · area about 1 km</small></div>`;
-  L.circle([c.lat,c.lon],{radius:420,stroke:true,weight:1,color,opacity:.9,fillColor:color,fillOpacity:.45}).bindPopup(pop).addTo(layer)}
- if(map.getZoom()<8)msg('Zoom in to see the community map');else if(!shown&&!busy)msg('No community tests here yet. Run a test in Carrier Duel and be the first!');else msg('')}
+  const h=`<div class="pp"><h4>${ds==='speed'?'Typical speeds here':'Signal here'}</h4>${has.sort((a,b)=>ds==='speed'?b[1].down_med-a[1].down_med:b[1].rsrp_med-a[1].rsrp_med).map(([k,r])=>`<div class="r"><i style="background:${CR[k]?.c||'#888'};box-shadow:0 0 8px ${CR[k]?.c||'#888'}"></i><span>${esc(CR[k]?.n||'Other')}</span><em>${ds==='speed'?fmt(r.down_med)+' ↓ · '+fmt(r.up_med)+' ↑ Mbps':Math.round(r.rsrp_med)+' dBm'}</em></div>`).join('')}<small>${has.reduce((a,[,r])=>a+(ds==='speed'?r.tests:r.tests+r.signals),0)} readings · last 4 months · area about 1 km</small></div>`;
+  feats.push({type:'Feature',geometry:{type:'Point',coordinates:[c.lon,c.lat]},properties:{c:color,h}})}
+ map.getSource('cells').setData({type:'FeatureCollection',features:feats});
+ if(map.getZoom()<8)msg('Zoom in to see the community map');else if(!feats.length&&!busy)msg('No community tests here yet. Run a test in Carrier Duel and be the first!');else msg('')}
 let timer=null;
-async function load(){if(map.getZoom()<8){rows=[];draw();return}const b=map.getBounds().pad(.15),s=b.getSouth(),w=b.getWest(),n=Math.min(b.getNorth(),s+3),e=Math.min(b.getEast(),w+3);
+async function load(){if(map.getZoom()<8){rows=[];draw();return}const b=map.getBounds(),s=b.getSouth(),w=b.getWest(),n=Math.min(b.getNorth(),s+3),e=Math.min(b.getEast(),w+3);
  busy++;msg('Loading…');
  try{const r=await fetch(SB+'/rest/v1/rpc/area_stats',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({min_lat:s,min_lon:w,max_lat:n,max_lon:e})});
   busy--;if(!r.ok){msg('The community map is warming up. Check back soon!');return}rows=await r.json();draw()}catch(err){busy--;msg('Couldn’t load the map. Check your connection.')}}
 map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(load,350)});
-$('#me').onclick=()=>{if(!navigator.geolocation)return;msg('Finding your area…');navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],12),()=>msg('Location is off. Zoom to your area instead.'),{timeout:10000,maximumAge:600000})};
-const q=new URLSearchParams(location.search);if(q.get('lat')&&q.get('lon'))map.setView([+q.get('lat'),+q.get('lon')],+q.get('z')||12);else load();
+$('#me').onclick=()=>{if(!navigator.geolocation)return;msg('Finding your area…');navigator.geolocation.getCurrentPosition(p=>map.flyTo({center:[p.coords.longitude,p.coords.latitude],zoom:12}),()=>msg('Location is off. Zoom to your area instead.'),{timeout:10000,maximumAge:600000})};
+const q=new URLSearchParams(location.search);if(q.get('lat')&&q.get('lon'))map.jumpTo({center:[+q.get('lon'),+q.get('lat')],zoom:+q.get('z')||12});else msg('Zoom in to see the community map');
 </script>
 </body>
 </html>
