@@ -55,7 +55,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1
 <div class="fx"></div>
 <div class="bar">
  <div class="head glass"><div><a class="brand" href="/">Carrier<span>Duel</span></a><br><small>Community map · real tests from real phones</small></div><a class="get" href="https://play.google.com/store/apps/details?id=com.carrierduel.app">Get the app</a></div>
- <div class="chips" id="ds" role="group" aria-label="Show"><button data-v="speed" aria-pressed="true">Speed</button><button data-v="signal" aria-pressed="false">Signal</button><button id="pubBtn" aria-pressed="true" title="Public M-Lab tests by metro area">Public data</button></div>
+ <div class="chips" id="ds" role="group" aria-label="Show"><button data-v="speed" aria-pressed="true">Speed</button><button data-v="signal" aria-pressed="false">Signal</button><button id="pubBtn" aria-pressed="true" title="Public M-Lab tests by metro area">Public data</button><button id="twBtn" aria-pressed="false" title="Cell tower sites from OpenCelliD">📡 Towers</button></div>
  <div class="chips" id="cr" role="group" aria-label="Carrier"></div>
 </div>
 <div class="legend glass" id="lg"></div>
@@ -65,7 +65,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1
 <script>
 const SB='https://zblxlsgywdfvqdbihswn.supabase.co',KEY='sb_publishable_bgTTHhwSX6TjImkTN3w2iQ_3vP3F7uA';
 const CR={best:{n:'Fastest',c:'#e8ecf8'},tmo:{n:'T-Mobile',c:'#9b8cff'},vz:{n:'Verizon',c:'#ff7a45'},att:{n:'AT&T',c:'#38d6ff'},oth:{n:'Other',c:'#c9cfdc'}};
-let ds='speed',cr='best',rows=[],busy=0,ready=false,pop=null,pub=null,showPub=true;const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ds='speed',cr='best',rows=[],busy=0,ready=false,pop=null,pub=null,showPub=true,showTw=false,twN=0;const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* neon street style: deep navy base, coral highways, blue main roads, glowing edges */
 function neon(m){for(const l of m.getStyle().layers){const id=l.id,t=l.type,P=(k,v)=>{try{m.setPaintProperty(id,k,v)}catch(e){}};
  if(t==='background')P('background-color','#05070f');
@@ -79,7 +79,7 @@ function neon(m){for(const l of m.getStyle().layers){const id=l.id,t=l.type,P=(k
   else if(maj){P('line-color','#3b8bff');P('line-opacity',casing?.18:.55);if(casing)P('line-blur',2)}
   else{P('line-color',casing?'#05070f':'#1d2a55');P('line-opacity',casing?.6:.8)}}
  else if(t==='symbol'){P('text-color',/place|city|town|country|state/.test(id)?'#dfe6ff':'#8fa3e6');P('text-halo-color','#05070f');P('text-halo-width',1.3);P('icon-opacity',.45)}}}
-const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/dark',center:[-98.35,39.5],zoom:3.3,attributionControl:{compact:true,customAttribution:'Public speed data: <a href="https://www.measurementlab.net/">M-Lab</a> (CC0)'},dragRotate:false,pitchWithRotate:false});
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/dark',center:[-98.35,39.5],zoom:3.3,attributionControl:{compact:true,customAttribution:'Public speed data: <a href="https://www.measurementlab.net/">M-Lab</a> (CC0) · Towers © <a href="https://opencellid.org">OpenCelliD</a> (CC BY-SA 4.0)'},dragRotate:false,pitchWithRotate:false});
 map.touchZoomRotate.disableRotation();
 const R=k=>['interpolate',['exponential',2],['zoom'],7,1.2*k,12,13*k,16,210*k];
 map.on('style.load',()=>{neon(map);
@@ -87,17 +87,24 @@ map.on('style.load',()=>{neon(map);
  map.addSource('pub',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'pub-glow',type:'circle',source:'pub',paint:{'circle-color':['get','c'],'circle-radius':['interpolate',['exponential',2],['zoom'],4,3,8,12,12,60],'circle-blur':1,'circle-opacity':.35}});
  map.addLayer({id:'pub-ring',type:'circle',source:'pub',paint:{'circle-color':'rgba(0,0,0,0)','circle-radius':['interpolate',['exponential',2],['zoom'],4,2.5,8,7,12,34],'circle-stroke-color':['get','c'],'circle-stroke-width':['interpolate',['linear'],['zoom'],4,1,10,2.5],'circle-stroke-opacity':.9}});
+ map.addSource('tw',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'tw-glow',type:'circle',source:'tw',paint:{'circle-color':['get','c'],'circle-blur':1,'circle-opacity':.45,'circle-radius':['interpolate',['linear'],['zoom'],11,6,16,16]}});
+ map.addLayer({id:'tw',type:'circle',source:'tw',paint:{'circle-color':'#05070f','circle-stroke-color':['get','c'],'circle-stroke-width':['case',['==',['get','nr'],1],3.5,2],'circle-radius':['interpolate',['linear'],['zoom'],11,3,16,7]}});
  map.addLayer({id:'glow',type:'circle',source:'cells',paint:{'circle-color':['get','c'],'circle-radius':R(2),'circle-blur':1,'circle-opacity':.5}});
  map.addLayer({id:'core',type:'circle',source:'cells',paint:{'circle-color':['get','c'],'circle-radius':R(1),'circle-opacity':.85,'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],9,0,13,1],'circle-stroke-opacity':.55}});
  ready=true;draw();
  const t0=performance.now(),pulse=()=>{const s=(Math.sin((performance.now()-t0)/650)+1)/2;try{map.setPaintProperty('glow','circle-opacity',.3+.35*s)}catch(e){}setTimeout(()=>requestAnimationFrame(pulse),60)};pulse()});
+async function twLoad(){if(!ready)return;const src=map.getSource('tw');if(!showTw||map.getZoom()<11.5){src.setData({type:'FeatureCollection',features:[]});if(showTw)msg('Zoom in to see towers');return}
+ const b=map.getBounds(),n=++twN;try{const r=await fetch(SB+'/rest/v1/rpc/towers_near',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({min_lat:b.getSouth(),min_lon:b.getWest(),max_lat:Math.min(b.getNorth(),b.getSouth()+1),max_lon:Math.min(b.getEast(),b.getWest()+1.4)})});
+  if(n!==twN||!r.ok)return;const rows=await r.json();src.setData({type:'FeatureCollection',features:rows.filter(t=>CR[t.carrier]).map(t=>({type:'Feature',geometry:{type:'Point',coordinates:[t.lon,t.lat]},properties:{c:CR[t.carrier].c,nr:t.nr?1:0,h:`<div class="pp"><h4>${esc(CR[t.carrier].n)} ${t.nr?'5G':'LTE'} site</h4><small>${t.cells||1} cell${t.cells>1?'s':''} seen${t.updated_day?' · last seen '+new Date(t.updated_day*864e5).toLocaleDateString([],{month:'short',year:'numeric'}):''}. Approximate position. Tower data © <a href="https://opencellid.org" style="color:#a3acc6">OpenCelliD</a>, CC BY-SA 4.0.</small></div>`}}))})}catch(e){}}
+map.on('click','tw',e=>{const f=e.features[0];if(pop)pop.remove();pop=new maplibregl.Popup({closeButton:true,maxWidth:'280px'}).setLngLat(f.geometry.coordinates).setHTML(f.properties.h).addTo(map)});
 map.on('click','pub-ring',e=>{const f=e.features[0];if(pop)pop.remove();pop=new maplibregl.Popup({closeButton:true,maxWidth:'280px'}).setLngLat(f.geometry.coordinates).setHTML(f.properties.h).addTo(map)});
 map.on('mouseenter','pub-ring',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','pub-ring',()=>map.getCanvas().style.cursor='');
 map.on('click','core',e=>{const f=e.features[0];if(pop)pop.remove();pop=new maplibregl.Popup({closeButton:true,maxWidth:'280px'}).setLngLat(f.geometry.coordinates).setHTML(f.properties.h).addTo(map)});
 map.on('mouseenter','core',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','core',()=>map.getCanvas().style.cursor='');
 $('#cr').innerHTML=Object.entries(CR).filter(([k])=>k!=='oth').map(([k,v])=>`<button data-v="${k}" aria-pressed="${k==='best'}">${k==='best'?'':`<i style="background:${v.c};color:${v.c}"></i>`}${v.n}</button>`).join('');
 const pick=(el,set)=>el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)return;el.querySelectorAll('button[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.dataset.v);draw()});
-pick($('#ds'),v=>{if(v)ds=v});$('#pubBtn').onclick=e=>{e.stopPropagation();showPub=!showPub;$('#pubBtn').setAttribute('aria-pressed',showPub);draw()};pick($('#cr'),v=>cr=v);
+pick($('#ds'),v=>{if(v)ds=v});$('#twBtn').onclick=e=>{e.stopPropagation();showTw=!showTw;$('#twBtn').setAttribute('aria-pressed',showTw);if(showTw&&map.getZoom()<11.5)map.easeTo({zoom:12.5});twLoad()};$('#pubBtn').onclick=e=>{e.stopPropagation();showPub=!showPub;$('#pubBtn').setAttribute('aria-pressed',showPub);draw()};pick($('#cr'),v=>cr=v);
 const msg=t=>{const m=$('#msg');m.textContent=t||'';m.hidden=!t};
 const sp=v=>v>=200?'#2bffa0':v>=100?'#b6ff3b':v>=50?'#ffd23f':v>=20?'#ff8a3d':'#ff3d6e';
 const sg=v=>v>=-80?'#2bffa0':v>=-90?'#b6ff3b':v>=-100?'#ffd23f':v>=-110?'#ff8a3d':'#ff3d6e';
@@ -124,7 +131,7 @@ async function load(){if(map.getZoom()<8){rows=[];draw();return}const b=map.getB
  busy++;msg('Loading…');
  try{const r=await fetch(SB+'/rest/v1/rpc/area_stats',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({min_lat:s,min_lon:w,max_lat:n,max_lon:e})});
   busy--;if(!r.ok){msg('The community map is warming up. Check back soon!');return}rows=await r.json();draw()}catch(err){busy--;msg('Couldn’t load the map. Check your connection.')}}
-map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(load,350)});
+map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(()=>{load();twLoad()},350)});
 fetch('/seed/us.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ci){pub=j;draw()}}).catch(()=>{});
 $('#me').onclick=()=>{if(!navigator.geolocation)return;msg('Finding your area…');navigator.geolocation.getCurrentPosition(p=>map.flyTo({center:[p.coords.longitude,p.coords.latitude],zoom:12}),()=>msg('Location is off. Zoom to your area instead.'),{timeout:10000,maximumAge:600000})};
 const q=new URLSearchParams(location.search);if(q.get('lat')&&q.get('lon'))map.jumpTo({center:[+q.get('lon'),+q.get('lat')],zoom:+q.get('z')||12});else draw();
