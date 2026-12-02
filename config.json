@@ -4,5 +4,7 @@
   "maxDownMB": 150,
   "maxUpMB": 50,
   "bgDownMB": 8,
-  "bgUpMB": 2
+  "bgUpMB": 2,
+  "share_v2": true,
+  "community": true
 }
