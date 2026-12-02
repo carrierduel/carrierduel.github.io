@@ -55,7 +55,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1
 <div class="fx"></div>
 <div class="bar">
  <div class="head glass"><div><a class="brand" href="/">Carrier<span>Duel</span></a><br><small>Community map · real tests from real phones</small></div><a class="get" href="https://play.google.com/store/apps/details?id=com.carrierduel.app">Get the app</a></div>
- <div class="chips" id="ds" role="group" aria-label="Show"><button data-v="speed" aria-pressed="true">Speed</button><button data-v="signal" aria-pressed="false">Signal</button></div>
+ <div class="chips" id="ds" role="group" aria-label="Show"><button data-v="speed" aria-pressed="true">Speed</button><button data-v="signal" aria-pressed="false">Signal</button><button id="pubBtn" aria-pressed="true" title="Public M-Lab tests by metro area">Public data</button></div>
  <div class="chips" id="cr" role="group" aria-label="Carrier"></div>
 </div>
 <div class="legend glass" id="lg"></div>
@@ -65,7 +65,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1
 <script>
 const SB='https://zblxlsgywdfvqdbihswn.supabase.co',KEY='sb_publishable_bgTTHhwSX6TjImkTN3w2iQ_3vP3F7uA';
 const CR={best:{n:'Fastest',c:'#e8ecf8'},tmo:{n:'T-Mobile',c:'#9b8cff'},vz:{n:'Verizon',c:'#ff7a45'},att:{n:'AT&T',c:'#38d6ff'},oth:{n:'Other',c:'#c9cfdc'}};
-let ds='speed',cr='best',rows=[],busy=0,ready=false,pop=null;const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ds='speed',cr='best',rows=[],busy=0,ready=false,pop=null,pub=null,showPub=true;const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* neon street style: deep navy base, coral highways, blue main roads, glowing edges */
 function neon(m){for(const l of m.getStyle().layers){const id=l.id,t=l.type,P=(k,v)=>{try{m.setPaintProperty(id,k,v)}catch(e){}};
  if(t==='background')P('background-color','#05070f');
@@ -79,27 +79,32 @@ function neon(m){for(const l of m.getStyle().layers){const id=l.id,t=l.type,P=(k
   else if(maj){P('line-color','#3b8bff');P('line-opacity',casing?.18:.55);if(casing)P('line-blur',2)}
   else{P('line-color',casing?'#05070f':'#1d2a55');P('line-opacity',casing?.6:.8)}}
  else if(t==='symbol'){P('text-color',/place|city|town|country|state/.test(id)?'#dfe6ff':'#8fa3e6');P('text-halo-color','#05070f');P('text-halo-width',1.3);P('icon-opacity',.45)}}}
-const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/dark',center:[-98.35,39.5],zoom:3.3,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/dark',center:[-98.35,39.5],zoom:3.3,attributionControl:{compact:true,customAttribution:'Public speed data: <a href="https://www.measurementlab.net/">M-Lab</a> (CC0)'},dragRotate:false,pitchWithRotate:false});
 map.touchZoomRotate.disableRotation();
 const R=k=>['interpolate',['exponential',2],['zoom'],7,1.2*k,12,13*k,16,210*k];
 map.on('style.load',()=>{neon(map);
  map.addSource('cells',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addSource('pub',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'pub-glow',type:'circle',source:'pub',paint:{'circle-color':['get','c'],'circle-radius':['interpolate',['exponential',2],['zoom'],4,3,8,12,12,60],'circle-blur':1,'circle-opacity':.35}});
+ map.addLayer({id:'pub-ring',type:'circle',source:'pub',paint:{'circle-color':'rgba(0,0,0,0)','circle-radius':['interpolate',['exponential',2],['zoom'],4,2.5,8,7,12,34],'circle-stroke-color':['get','c'],'circle-stroke-width':['interpolate',['linear'],['zoom'],4,1,10,2.5],'circle-stroke-opacity':.9}});
  map.addLayer({id:'glow',type:'circle',source:'cells',paint:{'circle-color':['get','c'],'circle-radius':R(2),'circle-blur':1,'circle-opacity':.5}});
  map.addLayer({id:'core',type:'circle',source:'cells',paint:{'circle-color':['get','c'],'circle-radius':R(1),'circle-opacity':.85,'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],9,0,13,1],'circle-stroke-opacity':.55}});
  ready=true;draw();
  const t0=performance.now(),pulse=()=>{const s=(Math.sin((performance.now()-t0)/650)+1)/2;try{map.setPaintProperty('glow','circle-opacity',.3+.35*s)}catch(e){}setTimeout(()=>requestAnimationFrame(pulse),60)};pulse()});
+map.on('click','pub-ring',e=>{const f=e.features[0];if(pop)pop.remove();pop=new maplibregl.Popup({closeButton:true,maxWidth:'280px'}).setLngLat(f.geometry.coordinates).setHTML(f.properties.h).addTo(map)});
+map.on('mouseenter','pub-ring',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','pub-ring',()=>map.getCanvas().style.cursor='');
 map.on('click','core',e=>{const f=e.features[0];if(pop)pop.remove();pop=new maplibregl.Popup({closeButton:true,maxWidth:'280px'}).setLngLat(f.geometry.coordinates).setHTML(f.properties.h).addTo(map)});
 map.on('mouseenter','core',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','core',()=>map.getCanvas().style.cursor='');
 $('#cr').innerHTML=Object.entries(CR).filter(([k])=>k!=='oth').map(([k,v])=>`<button data-v="${k}" aria-pressed="${k==='best'}">${k==='best'?'':`<i style="background:${v.c};color:${v.c}"></i>`}${v.n}</button>`).join('');
-const pick=(el,set)=>el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.dataset.v);draw()});
-pick($('#ds'),v=>ds=v);pick($('#cr'),v=>cr=v);
+const pick=(el,set)=>el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)return;el.querySelectorAll('button[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.dataset.v);draw()});
+pick($('#ds'),v=>{if(v)ds=v});$('#pubBtn').onclick=e=>{e.stopPropagation();showPub=!showPub;$('#pubBtn').setAttribute('aria-pressed',showPub);draw()};pick($('#cr'),v=>cr=v);
 const msg=t=>{const m=$('#msg');m.textContent=t||'';m.hidden=!t};
 const sp=v=>v>=200?'#2bffa0':v>=100?'#b6ff3b':v>=50?'#ffd23f':v>=20?'#ff8a3d':'#ff3d6e';
 const sg=v=>v>=-80?'#2bffa0':v>=-90?'#b6ff3b':v>=-100?'#ffd23f':v>=-110?'#ff8a3d':'#ff3d6e';
 const fmt=v=>v==null?'–':v>=100?Math.round(v):v.toFixed(1);
-function legend(){$('#lg').innerHTML=cr==='best'?`<b>Color = ${ds==='speed'?'fastest':'strongest signal'} carrier</b><div class="scale">${['tmo','vz','att'].map(k=>`<span><i style="background:${CR[k].c};box-shadow:0 0 8px ${CR[k].c}"></i>${CR[k].n}</span>`).join('')}</div>`:
+function legend(){const ring=pub&&showPub&&ds==='speed'?'<div style="margin-top:4px">◯ Rings = public data (metro) · ● Dots = community</div>':'';$('#lg').innerHTML=(cr==='best'?`<b>Color = ${ds==='speed'?'fastest':'strongest signal'} carrier</b><div class="scale">${['tmo','vz','att'].map(k=>`<span><i style="background:${CR[k].c};box-shadow:0 0 8px ${CR[k].c}"></i>${CR[k].n}</span>`).join('')}</div>`:
  ds==='speed'?`<b>${CR[cr].n} typical download</b><div class="scale">${[[200,'200+'],[100,'100+'],[50,'50+'],[20,'20+'],[0,'<20']].map(([v,l])=>`<span><i style="background:${sp(v)};box-shadow:0 0 8px ${sp(v)}"></i>${l}</span>`).join('')} Mbps</div>`:
- `<b>${CR[cr].n} signal</b><div class="scale">${[[-80,'Excellent'],[-90,'Good'],[-100,'Fair'],[-110,'Weak'],[-200,'Poor']].map(([v,l])=>`<span><i style="background:${sg(v)};box-shadow:0 0 8px ${sg(v)}"></i>${l}</span>`).join('')}</div>`}
+ `<b>${CR[cr].n} signal</b><div class="scale">${[[-80,'Excellent'],[-90,'Good'],[-100,'Fair'],[-110,'Weak'],[-200,'Poor']].map(([v,l])=>`<span><i style="background:${sg(v)};box-shadow:0 0 8px ${sg(v)}"></i>${l}</span>`).join('')}</div>`)+ring}
 function draw(){legend();if(!ready)return;const cells={},feats=[];
  for(const r of rows){const key=r.lat+','+r.lon;(cells[key]=cells[key]||{lat:r.lat,lon:r.lon,c:{}}).c[r.carrier]=r}
  for(const c of Object.values(cells)){const has=Object.entries(c.c).filter(([k,r])=>ds==='speed'?r.tests>=3&&r.down_med!=null:r.rsrp_med!=null);if(!has.length)continue;
@@ -108,15 +113,21 @@ function draw(){legend();if(!ready)return;const cells={},feats=[];
   const h=`<div class="pp"><h4>${ds==='speed'?'Typical speeds here':'Signal here'}</h4>${has.sort((a,b)=>ds==='speed'?b[1].down_med-a[1].down_med:b[1].rsrp_med-a[1].rsrp_med).map(([k,r])=>`<div class="r"><i style="background:${CR[k]?.c||'#888'};box-shadow:0 0 8px ${CR[k]?.c||'#888'}"></i><span>${esc(CR[k]?.n||'Other')}</span><em>${ds==='speed'?fmt(r.down_med)+' ↓ · '+fmt(r.up_med)+' ↑ Mbps':Math.round(r.rsrp_med)+' dBm'}</em></div>`).join('')}<small>${has.reduce((a,[,r])=>a+(ds==='speed'?r.tests:r.tests+r.signals),0)} readings · last 4 months · area about 1 km</small></div>`;
   feats.push({type:'Feature',geometry:{type:'Point',coordinates:[c.lon,c.lat]},properties:{c:color,h}})}
  map.getSource('cells').setData({type:'FeatureCollection',features:feats});
- if(map.getZoom()<8)msg('Zoom in to see the community map');else if(!feats.length&&!busy)msg('No community tests here yet. Run a test in Carrier Duel and be the first!');else msg('')}
+ const pf=[];if(pub&&showPub&&ds==='speed'){for(const c of pub.ci){const ks=Object.entries(c[4]).filter(([k,x])=>CR[k]&&x[1]>=150);if(!ks.length)continue;let color;
+   if(cr==='best'){if(ks.length<2)continue;color=CR[ks.sort((a,b)=>b[1][0]-a[1][0])[0][0]].c}else{const x=c[4][cr];if(!x||x[1]<150)continue;color=sp(x[0])}
+   const h=`<div class="pp"><h4>${esc(c[1])}, ${esc(c[0])} area</h4>${ks.sort((a,b)=>b[1][0]-a[1][0]).map(([k,x])=>`<div class="r"><i style="background:${CR[k].c};box-shadow:0 0 8px ${CR[k].c}"></i><span>${esc(CR[k].n)}</span><em>${fmt(x[0])} ↓${x[2]!=null?' · '+fmt(x[2])+' ↑':''} Mbps</em></div>`).join('')}<small>Public data: ${ks.reduce((a,[,x])=>a+x[1],0).toLocaleString()} M-Lab tests, last ${pub.days} days. Located by IP, so it covers the metro area, not the street.</small></div>`;
+   pf.push({type:'Feature',geometry:{type:'Point',coordinates:[c[3],c[2]]},properties:{c:color,h}})}}
+ map.getSource('pub').setData({type:'FeatureCollection',features:pf});
+ if(map.getZoom()<8)msg(pf.length?'Rings: public data by metro. Zoom in for community tests.':'Zoom in to see the community map');else if(!feats.length&&!busy)msg(pf.length?'Rings show public test data. Community dots appear as people share tests.':'No community tests here yet. Run a test in Carrier Duel and be the first!');else msg('')}
 let timer=null;
 async function load(){if(map.getZoom()<8){rows=[];draw();return}const b=map.getBounds(),s=b.getSouth(),w=b.getWest(),n=Math.min(b.getNorth(),s+3),e=Math.min(b.getEast(),w+3);
  busy++;msg('Loading…');
  try{const r=await fetch(SB+'/rest/v1/rpc/area_stats',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({min_lat:s,min_lon:w,max_lat:n,max_lon:e})});
   busy--;if(!r.ok){msg('The community map is warming up. Check back soon!');return}rows=await r.json();draw()}catch(err){busy--;msg('Couldn’t load the map. Check your connection.')}}
 map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(load,350)});
+fetch('/seed/us.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ci){pub=j;draw()}}).catch(()=>{});
 $('#me').onclick=()=>{if(!navigator.geolocation)return;msg('Finding your area…');navigator.geolocation.getCurrentPosition(p=>map.flyTo({center:[p.coords.longitude,p.coords.latitude],zoom:12}),()=>msg('Location is off. Zoom to your area instead.'),{timeout:10000,maximumAge:600000})};
-const q=new URLSearchParams(location.search);if(q.get('lat')&&q.get('lon'))map.jumpTo({center:[+q.get('lon'),+q.get('lat')],zoom:+q.get('z')||12});else msg('Zoom in to see the community map');
+const q=new URLSearchParams(location.search);if(q.get('lat')&&q.get('lon'))map.jumpTo({center:[+q.get('lon'),+q.get('lat')],zoom:+q.get('z')||12});else draw();
 </script>
 </body>
 </html>
