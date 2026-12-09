@@ -38,7 +38,7 @@ ul{padding-left:20px}li{margin:4px 0}.mut{color:var(--mut);font-size:14px}
 </ul>
 
 <h2>Your choices</h2>
-<p>Location, anonymous sharing, background testing, leaderboards and sharing your phone model each have their own yes-or-no screen before anything is collected. Saying no never stops the app or website from working. The app keeps a dated record of each choice under Settings › Your privacy choices, where you can change any of them. The website keeps your speed test choices, with the date, in your browser; change them with “Change” under the test.</p>
+<p>Location, anonymous sharing, Mapping mode, background testing, leaderboards and sharing your phone model each have their own yes-or-no screen before anything is collected. Saying no never stops the app or website from working. The app keeps a dated record of each choice under Settings › Your privacy choices, where you can change any of them. The website keeps your speed test choices, with the date, in your browser; change them with “Change” under the test.</p>
 
 <h2>Anonymous sharing (off until you say yes)</h2>
 <p>If you turn it on, each test you run on mobile data is shared with our database to build the coverage map and plan picks. A shared test contains:</p>
@@ -50,6 +50,13 @@ ul{padding-left:20px}li{margin:4px 0}.mut{color:var(--mut);font-size:14px}
 <li>A code that changes every month and is different for each spot, used only to count how many different people tested there.</li>
 </ul>
 <p>Never shared: your name, points account, phone ID, anything from your privacy zones, and tests on Wi-Fi, while roaming, or flagged as unreliable. Turning sharing off stops anything new, right away.</p>
+
+<h2>Mapping mode (off until you start it)</h2>
+<ul>
+<li>Works only with sharing on, and only after you tap Start in the app. While its “Mapping mode is on” notification shows, the app reads your location and your signal (strength, quality, band and the tower you’re on) about every 25 m you move, even with the screen off. It runs no speed tests, so it uses almost no data.</li>
+<li>Readings wait on your phone and are shared the next time you open the app, the same anonymous way as tests: rounded to about 100 m and 10 minutes, no name, points account or phone ID, and shown only as area totals where 5+ different people have mapped. Nothing from privacy zones or while roaming.</li>
+<li>Stop it anytime from the notification or Settings. It also stops by itself after 4 hours.</li>
+</ul>
 
 <h2>How shared tests are protected</h2>
 <ul>
@@ -104,7 +111,7 @@ ul{padding-left:20px}li{margin:4px 0}.mut{color:var(--mut);font-size:14px}
 
 <h2>Phone permissions</h2>
 <ul>
-<li><b>Location</b> (while using the app): pins tests to places and reads which band and tower you’re on, because Android treats those as location. No background location.</li>
+<li><b>Location</b> (while using the app): pins tests to places and reads which band and tower you’re on, because Android treats those as location. We never ask for location “all the time”. Mapping mode, only if you start it, keeps using it with the screen off while its notification shows.</li>
 <li><b>Phone</b> (“make and manage phone calls” in Android): reads your network type, like 5G UC, and your SIMs. The app never makes or sees calls.</li>
 <li><b>Notifications</b>: shows a test in progress and results. <b>Background testing</b> (optional) runs within the monthly data limit you set.</li>
 </ul>
