@@ -1,0 +1,27 @@
+# Keeps the Carrier Duel database awake.
+# Supabase pauses free projects after a quiet week, so this reads the
+# public community map once every 3 days. It uses only the public
+# (publishable) key that the app and website already use, and changes nothing.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "23 14 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the community map once
+        run: |
+          code=$(curl -sS -o /dev/null -w "%{http_code}" -X POST \
+            "https://zblxlsgywdfvqdbihswn.supabase.co/rest/v1/rpc/public_areas" \
+            -H "apikey: sb_publishable_bgTTHhwSX6TjImkTN3w2iQ_3vP3F7uA" \
+            -H "Content-Type: application/json" \
+            -d '{"p_lat":40.7,"p_lon":-74.0,"p_km":5}')
+          echo "Supabase answered HTTP $code"
+          test "$code" = "200"
