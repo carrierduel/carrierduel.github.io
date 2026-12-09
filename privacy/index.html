@@ -38,7 +38,7 @@ ul{padding-left:20px}li{margin:4px 0}.mut{color:var(--mut);font-size:14px}
 </ul>
 
 <h2>Your choices</h2>
-<p>Location, anonymous sharing, background testing, leaderboards and sharing your phone model each have their own yes-or-no screen before anything is collected. Saying no never stops the app or website from working. The app keeps a dated record of each choice under Settings › Your privacy choices, where you can change any of them.</p>
+<p>Location, anonymous sharing, background testing, leaderboards and sharing your phone model each have their own yes-or-no screen before anything is collected. Saying no never stops the app or website from working. The app keeps a dated record of each choice under Settings › Your privacy choices, where you can change any of them. The website keeps your speed test choices, with the date, in your browser; change them with “Change” under the test.</p>
 
 <h2>Anonymous sharing (off until you say yes)</h2>
 <p>If you turn it on, each test you run on mobile data is shared with our database to build the coverage map and plan picks. A shared test contains:</p>
@@ -62,7 +62,7 @@ ul{padding-left:20px}li{margin:4px 0}.mut{color:var(--mut);font-size:14px}
 
 <h2>Duel Points and your anonymous points account</h2>
 <ul>
-<li>Duel Points are counted on our server, so nobody can fake them. You earn them by sharing tests and finishing friend duels (and, once linked, for helpful forum posts, confirmed reports and price checks on the website).</li>
+<li>Duel Points are counted on our server, so nobody can fake them. You earn them by sharing tests and finishing friend duels (and later, when those website features open, for helpful forum posts, confirmed reports and price checks).</li>
 <li>To keep score without a sign-up, the app makes a random account ID and a private key on your phone. There is no name, email or password. Our server keeps only a scrambled copy of the key, your point totals and badges, today’s counts and the last day you shared a test.</li>
 <li>Your shared tests are saved without your account ID, so your points can’t be traced to your tests, places or speeds.</li>
 <li>Move to a new phone carries your account over with a one-time code. Without one, points can’t be recovered, because there is no login.</li>
@@ -79,12 +79,22 @@ ul{padding-left:20px}li{margin:4px 0}.mut{color:var(--mut);font-size:14px}
 <h2>Leaderboards (off until you join)</h2>
 <p>Joining sends your arena name (a random name; you can roll a new one), carrier team, city and state. Your points come from our server. Leave anytime in the app to remove your entry.</p>
 
-<h2>Linking the website (off until you link)</h2>
-<p>A one-time code, valid 10 minutes, lets the website show your rank, points and badges. Never your tests, location or phone details. Unlink anytime in Settings.</p>
+<h2>Speed tests on the website</h2>
+<ul>
+<li>The website test works like the app: ping, download and upload against Cloudflare. To show your provider and city, the page looks up your IP address with Cloudflare, or with ipinfo.io, ipapi.co or GeoJS if that fails. We don’t store it.</li>
+<li>Before your first test you choose whether to use your browser location and whether to share. Your choices, your recent results and a random code are saved only in your browser. The Clear button removes your results; clearing this site’s data in your browser removes everything.</li>
+<li>If you share, we get the same anonymous, rounded result the app sends: download, upload, ping, your mobile carrier (read from your connection), the kind of place, your location rounded to about 100 m, the time rounded to 10 minutes, and a scrambled code that changes with each area and month so we can count different people without following anyone. It’s marked as a website test. No account, name or IP address is saved with it.</li>
+<li>Only tests on mobile data are shared. Wi-Fi tests, and tests where we can’t tell the carrier, stay in your browser.</li>
+<li>Website and app results feed the same area results, under the same rules (5+ different people, major avenues only, indoor results delayed).</li>
+<li>Looking up a ZIP code on the website happens in your browser. The ZIP isn’t sent to us.</li>
+</ul>
+
+<h2>Linking the website (not open yet)</h2>
+<p>Linking the app to the website isn’t open yet. When it opens, a one-time code, valid 10 minutes, will let the website show your rank, points and badges. Never your tests, location or phone details. Off until you link, and you can unlink anytime in Settings.</p>
 
 <h2>Speed test servers and other services</h2>
 <ul>
-<li>Tests run on Cloudflare and M-Lab servers. M-Lab, a nonprofit, publishes every result it runs, including your IP address, as open research data. Cloudflare handles its tests under its own privacy policy.</li>
+<li>App tests run on Cloudflare servers, with M-Lab as a backup. Website tests run on Cloudflare. M-Lab, a nonprofit, publishes every result it runs, including your IP address, as open research data. Cloudflare handles its tests under its own privacy policy.</li>
 <li>To show your provider and city, the app looks up your IP address with Cloudflare, or with ipinfo.io, ipapi.co or GeoJS if that fails. We don’t store it.</li>
 <li>Our database runs on Supabase, our service provider.</li>
 <li>Address search and place names use Photon (OpenStreetMap) or your phone’s own place lookup. Trip Check sends the start and end of a drive to OpenStreetMap routing servers run by FOSSGIS, and checks points along the route, rounded to about 100 m, against our database. Nothing about the trip is saved.</li>
@@ -109,7 +119,8 @@ ul{padding-left:20px}li{margin:4px 0}.mut{color:var(--mut);font-size:14px}
 <table>
 <tr><th>Data</th><th>Kept</th></tr>
 <tr><td>Tests and settings on your phone</td><td>Until you clear them or uninstall</td></tr>
-<tr><td>Raw shared tests</td><td>About 6 months</td></tr>
+<tr><td>Raw shared tests (app and website)</td><td>About 6 months</td></tr>
+<tr><td>Website test choices and history</td><td>In your browser only, until you clear them</td></tr>
 <tr><td>Points account</td><td>Until you delete it, or 13 months without activity</td></tr>
 <tr><td>Friend duel checks</td><td>About a week</td></tr>
 <tr><td>Move-to-a-new-phone backups</td><td>Until used, or 30 days</td></tr>
@@ -120,6 +131,6 @@ ul{padding-left:20px}li{margin:4px 0}.mut{color:var(--mut);font-size:14px}
 <p>Carrier Duel is not directed to children under 13, and we don’t knowingly collect information from them.</p>
 
 <h2>Changes</h2>
-<p>If we change what we collect, we’ll update this page and its date before the change takes effect. Anything new that needs your permission gets its own yes-or-no screen in the app.</p>
+<p>If we change what we collect, we’ll update this page and its date before the change takes effect. Anything new that needs your permission gets its own yes-or-no screen in the app or on the website.</p>
 <p class="mut">Carrier Duel™ is a service of Omnicorp LLC. © 2026 Carrier Duel. <a href="/">Carrier Duel home</a></p>
 </main></body></html>
