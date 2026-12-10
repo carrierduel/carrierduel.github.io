@@ -6,5 +6,7 @@
   "bgDownMB": 8,
   "bgUpMB": 2,
   "share_v2": true,
-  "community": true
+  "community": true,
+  "support_email": "hello@carrierduel.com",
+  "contact_url": "https://carrierduel.com/api/contact"
 }
