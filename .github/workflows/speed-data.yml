@@ -1,0 +1,45 @@
+name: Public speed data for the app (weekly)
+# The website refreshes its public speed data on Monday mornings. This copies the new file to the address the app reads.
+# If the new file looks wrong, nothing changes and the app keeps the current one.
+on:
+  schedule:
+    - cron: '47 14 * * 1'   # Mondays, after the website's refresh
+    - cron: '47 14 * * 2'   # Tuesdays, in case Monday's refresh was late
+  workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Publish the page again even if the data is the same
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: speed-data
+  cancel-in-progress: false
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the website's data
+        run: curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors --max-time 60 --max-filesize 3000000 https://carrierduel.com/data/us.json -o "$RUNNER_TEMP/new.json"
+      - name: Check it
+        id: check
+        run: |
+          R="$(python3 tools/check_seed.py "$RUNNER_TEMP/new.json" seed/us.json)"
+          echo "result=$R" | tee -a "$GITHUB_OUTPUT"
+      - name: Save
+        if: steps.check.outputs.result == 'new'
+        run: |
+          cp "$RUNNER_TEMP/new.json" seed/us.json
+          git config user.name "Carrier Duel"
+          git config user.email "hello@carrierduel.com"
+          git add seed/us.json
+          git commit -m "Public speed data $(python3 -c "import json;print(json.load(open('seed/us.json'))['made'])")"
+          git push
+      - name: Publish
+        if: steps.check.outputs.result == 'new' || inputs.rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
